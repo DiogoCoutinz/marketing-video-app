@@ -48,7 +48,7 @@ export function TransitionSelection({
     })),
     {
       id: 'custom',
-      description: 'Escreva sua própria transição personalizada',
+      description: '✍️ Escreva seu próprio prompt personalizado',
       isCustom: true
     }
   ]
@@ -98,10 +98,21 @@ export function TransitionSelection({
         customInput={{
           value: customTransitionPrompt,
           onChange: onCustomPromptChange,
-          placeholder: 'Descreva sua transição personalizada...'
+          placeholder: 'Ex: "Transformação suave com partículas douradas e fade cinematográfico"'
         }}
       />
 
+      {/* Proceed Button */}
+      {showProceedButton && (
+        <div className="flex justify-center pt-4">
+          <button
+            onClick={handleProceed}
+            className="px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg transition-colors"
+          >
+            Gerar Vídeo
+          </button>
+        </div>
+      )}
     </div>
   )
 }

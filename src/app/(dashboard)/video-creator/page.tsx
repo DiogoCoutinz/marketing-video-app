@@ -27,6 +27,8 @@ const viralTemplates: ViralTemplate[] = [
     id: 'tech-transform',
     name: 'Tech Transformation',
     description: 'Futuristic product reveal with neon effects',
+    category: 'Technology',
+    prompt: 'Transform product with futuristic tech effects',
     example: 'Product morphs with holographic overlays',
     requiredImages: { imageA: 'Product image' },
     superOptimizedPrompt: 'Transform product with futuristic tech effects',
@@ -39,6 +41,8 @@ const viralTemplates: ViralTemplate[] = [
     id: 'magic-reveal',
     name: 'Magic Reveal',
     description: 'Mystical transformation with particles',
+    category: 'Fantasy',
+    prompt: 'Create magical reveal with golden particles',
     example: 'Golden particles and ethereal effects',
     requiredImages: { imageA: 'Product image' },
     superOptimizedPrompt: 'Create magical reveal with golden particles',
@@ -51,6 +55,8 @@ const viralTemplates: ViralTemplate[] = [
     id: 'dynamic-morph',
     name: 'Dynamic Morph',
     description: 'Energetic transformation with fluid motion',
+    category: 'Motion',
+    prompt: 'Create dynamic morphing with fluid movement',
     example: 'Smooth morphing with dynamic effects',
     requiredImages: { imageA: 'Product image' },
     superOptimizedPrompt: 'Create dynamic morphing with fluid movement',
@@ -63,6 +69,8 @@ const viralTemplates: ViralTemplate[] = [
     id: 'cinematic-fade',
     name: 'Cinematic Fade',
     description: 'Professional transition with depth',
+    category: 'Cinema',
+    prompt: 'Create cinematic fade with professional depth',
     example: 'Movie-style fade with depth effects',
     requiredImages: { imageA: 'Product image' },
     superOptimizedPrompt: 'Create cinematic fade with professional depth',
@@ -75,6 +83,8 @@ const viralTemplates: ViralTemplate[] = [
     id: 'explosive-impact',
     name: 'Explosive Impact',
     description: 'High-energy reveal with impact effects',
+    category: 'Energy',
+    prompt: 'Create explosive impact with energy waves',
     example: 'Dramatic explosion with impact waves',
     requiredImages: { imageA: 'Product image' },
     superOptimizedPrompt: 'Create explosive impact with energy waves',
@@ -87,6 +97,8 @@ const viralTemplates: ViralTemplate[] = [
     id: 'smooth-glide',
     name: 'Smooth Glide',
     description: 'Elegant transition with smooth motion',
+    category: 'Elegant',
+    prompt: 'Create smooth gliding with elegant motion',
     example: 'Graceful gliding with elegant motion',
     requiredImages: { imageA: 'Product image' },
     superOptimizedPrompt: 'Create smooth gliding with elegant motion',
@@ -272,36 +284,36 @@ function VideoCreatorContent() {
       }
     }
     
-    // Transition selection - generate video
-    if (shouldShowTransitionSelection() && selectedTransitionOption && !selectedTransition) {
-      const canProceed = selectedTransitionOption !== 'custom' || customTransitionPrompt.trim()
-      if (canProceed) {
-        return {
-          show: true,
-          action: () => {
-            console.log('🔥 Floating next button Transition action called')
-            let transition
-            if (selectedTransitionOption === 'custom') {
-              transition = {
-                id: 'custom',
-                name: 'Transição Personalizada',
-                description: customTransitionPrompt.trim(),
-                prompt: customTransitionPrompt.trim(),
-                duration: 4,
-                complexity: 'medium' as const
-              }
-            } else {
-              transition = transitionSuggestions.find(t => t.id === selectedTransitionOption)
-            }
-            if (transition) {
-              selectTransition(transition)
-              generateVideo(transition)
-            }
-          },
-          tooltip: 'Generate video'
-        }
-      }
-    }
+    // Transition selection - disabled (now handled by TransitionSelection component button)
+    // if (shouldShowTransitionSelection() && selectedTransitionOption && !selectedTransition) {
+    //   const canProceed = selectedTransitionOption !== 'custom' || customTransitionPrompt.trim()
+    //   if (canProceed) {
+    //     return {
+    //       show: true,
+    //       action: () => {
+    //         console.log('🔥 Floating next button Transition action called')
+    //         let transition
+    //         if (selectedTransitionOption === 'custom') {
+    //           transition = {
+    //             id: 'custom',
+    //             name: 'Transição Personalizada',
+    //             description: customTransitionPrompt.trim(),
+    //             prompt: customTransitionPrompt.trim(),
+    //             duration: 4,
+    //             complexity: 'medium' as const
+    //           }
+    //         } else {
+    //           transition = transitionSuggestions.find(t => t.id === selectedTransitionOption)
+    //         }
+    //         if (transition) {
+    //           selectTransition(transition)
+    //           generateVideo(transition)
+    //         }
+    //       },
+    //       tooltip: 'Generate video'
+    //     }
+    //   }
+    // }
     
     return { show: false, action: () => {}, tooltip: '' }
   }
@@ -625,9 +637,9 @@ function VideoCreatorContent() {
                   onTransitionOptionSelect={setSelectedTransitionOption}
                   onCustomPromptChange={setCustomTransitionPrompt}
                   onProceed={(transition) => {
-                    console.log('🔥 Main component onProceed called with transition:', transition)
+                    console.log('✅ Main component onProceed - selecting transition:', transition.name)
                     selectTransition(transition)
-                    console.log('🔥 About to call generateVideo() with transition')
+                    console.log('✅ Transition selected, starting video generation...')
                     generateVideo(transition)
                   }}
                 />

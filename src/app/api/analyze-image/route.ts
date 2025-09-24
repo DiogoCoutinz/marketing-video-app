@@ -33,12 +33,25 @@ export async function POST(request: NextRequest) {
     }
     
     console.log('🖼️ Analyzing image file:', imageFile.name, imageFile.size)
+    console.log('🔍 Original MIME type:', imageFile.type)
     
     // Convert file to base64 for OpenAI
     const arrayBuffer = await imageFile.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
     const base64 = buffer.toString('base64')
-    const imageUrl = `data:${imageFile.type};base64,${base64}`
+    
+    // Fix MIME type for OpenAI compatibility (.jpg -> .jpeg)
+    let mimeType = imageFile.type
+    if (mimeType === 'image/jpg') {
+      mimeType = 'image/jpeg'
+    }
+    // Also handle case where browser detects .jpg as application/octet-stream
+    if (imageFile.name.toLowerCase().endsWith('.jpg') || imageFile.name.toLowerCase().endsWith('.jpeg')) {
+      mimeType = 'image/jpeg'
+    }
+    
+    console.log('🔧 Final MIME type:', mimeType)
+    const imageUrl = `data:${mimeType};base64,${base64}`
     
     // Get authenticated user
     const supabase = await createClient()

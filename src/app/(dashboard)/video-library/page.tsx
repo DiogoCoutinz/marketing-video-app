@@ -2,7 +2,7 @@
 
 "use client"
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { 
   Play, 
@@ -21,69 +21,61 @@ type SortBy = 'date' | 'name' | 'type' | 'duration'
 type FilterBy = 'all' | 'videos' | 'images'
 type ContentType = 'video' | 'image'
 
-// Mock data for demonstration
-const mockContent = [
-  {
-    id: '1',
-    title: 'Produto Tech - Vídeo Promocional',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4',
-    thumbnailUrl: 'https://picsum.photos/300/400?random=1',
-    type: 'video' as ContentType,
-    duration: '0:08',
-    createdAt: '2024-12-15'
-  },
-  {
-    id: '2',
-    title: 'Apresentação Empresa - Banner',
-    imageUrl: 'https://picsum.photos/800/600?random=2',
-    thumbnailUrl: 'https://picsum.photos/300/400?random=2',
-    type: 'image' as ContentType,
-    duration: null,
-    createdAt: '2024-12-14'
-  },
-  {
-    id: '3',
-    title: 'Transformação Produto - Vídeo',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ForBiggerBlazes.mp4',
-    thumbnailUrl: 'https://picsum.photos/300/400?random=3',
-    type: 'video' as ContentType,
-    duration: '0:05',
-    createdAt: '2024-12-13'
-  },
-  {
-    id: '4',
-    title: 'Paisagem - Imagem HD',
-    imageUrl: 'https://picsum.photos/1200/800?random=4',
-    thumbnailUrl: 'https://picsum.photos/300/400?random=4',
-    type: 'image' as ContentType,
-    duration: null,
-    createdAt: '2024-12-12'
-  },
-  {
-    id: '5',
-    title: 'Efeito Futurista - Vídeo',
-    videoUrl: 'https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4',
-    thumbnailUrl: 'https://picsum.photos/300/400?random=5',
-    type: 'video' as ContentType,
-    duration: '0:10',
-    createdAt: '2024-12-11'
-  },
-  {
-    id: '6',
-    title: 'Design Moderno - Imagem',
-    imageUrl: 'https://picsum.photos/900/600?random=6',
-    thumbnailUrl: 'https://picsum.photos/300/400?random=6',
-    type: 'image' as ContentType,
-    duration: null,
-    createdAt: '2024-12-10'
-  }
-]
+interface UserVideo {
+  id: string
+  title: string
+  videoUrl?: string
+  imageUrl?: string
+  thumbnail?: string
+  type: ContentType
+  duration?: string
+  fileSize?: number
+  resolution?: string
+  format?: string
+  createdAt: string
+  views: number
+  likes: number
+}
 
 export default function VideoLibraryPage() {
   const [viewMode, setViewMode] = useState<ViewMode>('grid')
   const [sortBy, setSortBy] = useState<SortBy>('date')
   const [filterBy, setFilterBy] = useState<FilterBy>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [videos, setVideos] = useState<UserVideo[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // Fetch user videos from API
+  const fetchVideos = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      
+      const response = await fetch('/api/user-videos')
+      if (!response.ok) {
+        throw new Error(`Failed to fetch videos: ${response.status}`)
+      }
+      
+      const result = await response.json()
+      if (!result.success) {
+        throw new Error(result.error || 'Failed to fetch videos')
+      }
+      
+      setVideos(result.videos)
+      console.log('✅ Loaded user videos:', result.videos.length)
+    } catch (err) {
+      console.error('❌ Error fetching videos:', err)
+      setError(err instanceof Error ? err.message : 'Failed to load videos')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Load videos on component mount
+  useEffect(() => {
+    fetchVideos()
+  }, [])
 
   const getTypeLabel = (type: ContentType) => {
     switch (type) {
@@ -119,7 +111,7 @@ export default function VideoLibraryPage() {
   }
 
   // Filter and sort content
-  let filteredContent = [...mockContent]
+  let filteredContent = [...videos]
 
   // Apply search filter
   if (searchQuery) {
@@ -249,8 +241,51 @@ export default function VideoLibraryPage() {
         </div>
       </div>
 
-      {/* Content Grid/List */}
-      {filteredContent.length === 0 ? (
+      {/* Loading State */}
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="bg-gray-900/50 rounded-2xl overflow-hidden border border-gray-700/50 animate-pulse">
+              <div className="aspect-[16/10] bg-gray-800"></div>
+              <div className="p-6">
+                <div className="h-6 bg-gray-800 rounded mb-3"></div>
+                <div className="flex justify-between mb-4">
+                  <div className="h-4 bg-gray-800 rounded w-16"></div>
+                  <div className="h-4 bg-gray-800 rounded w-12"></div>
+                </div>
+                <div className="flex justify-between">
+                  <div className="flex gap-3">
+                    <div className="w-11 h-11 bg-gray-800 rounded-xl"></div>
+                    <div className="w-11 h-11 bg-gray-800 rounded-xl"></div>
+                    <div className="w-11 h-11 bg-gray-800 rounded-xl"></div>
+                  </div>
+                  <div className="w-11 h-11 bg-gray-800 rounded-xl"></div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <div className="text-center py-12">
+          <div className="max-w-md mx-auto">
+            <div className="w-24 h-24 mx-auto mb-6 bg-red-500/10 rounded-full flex items-center justify-center backdrop-blur-sm">
+              <Video className="w-12 h-12 text-red-500" />
+            </div>
+            <h3 className="text-xl font-semibold text-white mb-2">
+              Erro ao carregar vídeos
+            </h3>
+            <p className="text-gray-400 mb-6">
+              {error}
+            </p>
+            <button
+              onClick={fetchVideos}
+              className="inline-flex items-center px-6 py-3 bg-purple-600 text-white font-semibold rounded-lg hover:bg-purple-700 transition-colors"
+            >
+              Tentar Novamente
+            </button>
+          </div>
+        </div>
+      ) : filteredContent.length === 0 ? (
         <div className="text-center py-12">
           <div className="max-w-md mx-auto">
             <div className="w-24 h-24 mx-auto mb-6 bg-gray-800/50 rounded-full flex items-center justify-center backdrop-blur-sm">
@@ -271,15 +306,17 @@ export default function VideoLibraryPage() {
           </div>
         </div>
       ) : viewMode === 'grid' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {filteredContent.map((item) => (
             <VideoCard
               key={item.id}
               id={item.id}
               title={item.title}
               videoUrl={item.videoUrl || item.imageUrl || ''}
-              thumbnail={item.thumbnailUrl}
-              duration={item.type === 'image' ? '' : (item.duration || '-')}
+              thumbnail={item.thumbnail}
+              duration={item.duration || '0:06'}
+              views={item.views}
+              likes={item.likes}
               onLike={() => console.log('Liked content:', item.id)}
               onDownload={() => downloadContent(item)}
               onShare={() => console.log('Sharing content:', item.id)}
@@ -315,11 +352,17 @@ export default function VideoLibraryPage() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <div className="flex items-center">
                         <div className="w-16 h-10 bg-gray-700/50 rounded overflow-hidden mr-4">
-                          <img
-                            src={item.thumbnailUrl}
-                            alt={item.title}
-                            className="w-full h-full object-cover"
-                          />
+                          {item.thumbnail ? (
+                            <img
+                              src={item.thumbnail}
+                              alt={item.title}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full bg-gradient-to-br from-purple-600 to-cyan-600 flex items-center justify-center">
+                              <Play className="w-4 h-4 text-white/80" />
+                            </div>
+                          )}
                         </div>
                         <div>
                           <div className="text-sm font-medium text-white">{item.title}</div>

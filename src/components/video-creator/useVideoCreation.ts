@@ -299,41 +299,32 @@ export function useVideoCreation() {
         return
       }
       
-      // LEAN: Use Creative Flow API directly for transition suggestions
+      // NEW: Use Transition Suggestions API (NO video generation)
+      console.log('💡 Loading transition suggestions ONLY (no video generation)...')
+      
       const formData = new FormData()
       formData.append('imageA', imageFile)
       formData.append('imageB', secondImage)
-      if (selectedMagicScenario) {
-        formData.append('concept', selectedMagicScenario)
-      }
-      if (analysis?.style) {
-        formData.append('style', analysis.style)
-      }
       
-      const response = await fetch('/api/creative-flow', {
+      const response = await fetch('/api/generate-transition-suggestions', {
         method: 'POST',
         body: formData
       })
       
       if (!response.ok) {
-        throw new Error(`Creative flow failed: ${response.status}`)
+        throw new Error(`Transition suggestions failed: ${response.status}`)
       }
       
       const result = await response.json()
       if (!result.success) {
-        throw new Error(result.error || 'Creative flow failed')
+        throw new Error(result.error || 'Transition suggestions failed')
       }
       
-      // Extract suggestions from the creative flow result
+      // Extract suggestions from the result
       const suggestions = result.transitionSuggestions || []
       setTransitionSuggestions(suggestions)
       
-      // 🎥 CAPTURE VIDEO URL if available
-      if (result.video?.url) {
-        console.log('🎬 Video generated:', result.video.url)
-        setFinalVideoUrl(result.video.url)
-        setIsGeneratingVideo(false)
-      }
+      console.log('✅ Transition suggestions loaded, waiting for user choice...', suggestions.length)
     } catch (error) {
       console.error('Error loading transitions:', error)
       // Provide fallback suggestions
@@ -374,38 +365,110 @@ export function useVideoCreation() {
 
   const generateVideo = async (transition?: TransitionSuggestion) => {
     const transitionToUse = transition || selectedTransition
-    console.log('🔥 generateVideo called')
-    console.log('🔥 imageFile:', imageFile)
-    console.log('🔥 transition passed:', transition)
-    console.log('🔥 selectedTransition:', selectedTransition)
-    console.log('🔥 transitionToUse:', transitionToUse)
+    console.log('🎬 generateVideo called - REAL video generation')
+    console.log('🎬 imageFile:', imageFile)
+    console.log('🎬 transitionToUse:', transitionToUse)
     
     if (!imageFile || !transitionToUse) {
-      console.log('🔥 Early return - missing imageFile or transition')
+      console.log('❌ Early return - missing imageFile or transition')
       return
     }
     
-    console.log('🔥 Starting video generation')
+    console.log('🎬 Starting REAL video generation...')
     setIsGeneratingVideo(true)
     setVideoProgress(0)
     
-    // Mock video generation with progress simulation
-    const progressInterval = setInterval(() => {
-      setVideoProgress(prev => {
-        const next = prev + Math.random() * 15 + 5
-        
-        if (next >= 100) {
-          clearInterval(progressInterval)
-          setTimeout(() => {
-            setFinalVideoUrl('https://sample-videos.com/zip/10/mp4/SampleVideo_1280x720_1mb.mp4')
-            setIsGeneratingVideo(false)
-          }, 500)
-          return 100
-        }
-        
-        return next
+    try {
+      // Get second image
+      let secondImage: File | null = null
+      
+      if (uploadedImageB && uploadedImageB.file) {
+        secondImage = uploadedImageB.file
+      } else if (selectedScenario === 'magic' && generatedImageUrl) {
+        const response = await fetch(generatedImageUrl)
+        const blob = await response.blob()
+        secondImage = new File([blob], 'generated-image.jpg', { type: 'image/jpeg' })
+      }
+      
+      if (!secondImage) {
+        throw new Error('No second image available for video generation')
+      }
+
+      // Resize images to avoid "Request Entity Too Large" error
+      const resizeImage = (file: File, maxSize: number = 800): Promise<File> => {
+        return new Promise((resolve) => {
+          const canvas = document.createElement('canvas')
+          const ctx = canvas.getContext('2d')!
+          const img = new Image()
+          
+          img.onload = () => {
+            // Calculate new dimensions
+            let { width, height } = img
+            if (width > height) {
+              if (width > maxSize) {
+                height = (height * maxSize) / width
+                width = maxSize
+              }
+            } else {
+              if (height > maxSize) {
+                width = (width * maxSize) / height
+                height = maxSize
+              }
+            }
+            
+            canvas.width = width
+            canvas.height = height
+            ctx.drawImage(img, 0, 0, width, height)
+            
+            canvas.toBlob((blob) => {
+              const resizedFile = new File([blob!], file.name, {
+                type: 'image/jpeg',
+                lastModified: Date.now()
+              })
+              resolve(resizedFile)
+            }, 'image/jpeg', 0.85)
+          }
+          
+          img.src = URL.createObjectURL(file)
+        })
+      }
+
+      console.log('🔧 Resizing images for video generation...')
+      const resizedImageA = await resizeImage(imageFile)
+      const resizedImageB = await resizeImage(secondImage)
+
+      console.log('📏 Original sizes:', imageFile.size, secondImage.size)
+      console.log('📏 Resized sizes:', resizedImageA.size, resizedImageB.size)
+
+      // Call Creative Flow API for REAL video generation
+      const formData = new FormData()
+      formData.append('imageA', resizedImageA)
+      formData.append('imageB', resizedImageB)
+      formData.append('customTransition', transitionToUse.prompt)
+      
+      const response = await fetch('/api/creative-flow', {
+        method: 'POST',
+        body: formData
       })
-    }, 300)
+      
+      if (!response.ok) {
+        throw new Error(`Video generation failed: ${response.status}`)
+      }
+      
+      const result = await response.json()
+      if (!result.success || !result.video?.url) {
+        throw new Error(result.error || 'No video URL received')
+      }
+      
+      console.log('✅ Video generated successfully:', result.video.url)
+      setFinalVideoUrl(result.video.url)
+      
+    } catch (error) {
+      console.error('❌ Video generation error:', error)
+      alert(`Video generation failed: ${error instanceof Error ? error.message : 'Unknown error'}`)
+    } finally {
+      setIsGeneratingVideo(false)
+    }
   }
 
   const downloadVideo = () => {
